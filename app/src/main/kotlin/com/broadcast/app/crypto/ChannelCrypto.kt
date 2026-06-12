@@ -49,6 +49,11 @@ class ChannelCrypto(context: Context) : ChannelCipher {
         prefs.edit().remove(channelId).apply()
     }
 
+    /** Removes every stored channel key (panic wipe, SECURITY_RISKS R4). */
+    fun wipeAllChannelKeys() {
+        prefs.edit().clear().apply()
+    }
+
     override fun hasKey(channelId: String): Boolean = prefs.contains(channelId)
 
     override fun encrypt(channelId: String, plaintext: String): String? {

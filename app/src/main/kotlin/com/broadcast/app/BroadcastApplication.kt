@@ -5,6 +5,7 @@ import com.broadcast.app.crypto.ChannelCrypto
 import com.broadcast.app.crypto.KeyManager
 import com.broadcast.app.crypto.OfficialKeys
 import com.broadcast.app.data.local.AppDatabase
+import com.broadcast.app.data.local.DatabaseKeyProvider
 import com.broadcast.app.data.prefs.SettingsDataStore
 import com.broadcast.app.data.repository.MessageRepository
 import com.broadcast.app.data.repository.MessageRepositoryImpl
@@ -34,7 +35,9 @@ class BroadcastApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        database = AppDatabase.getInstance(this)
+        val passphrase = DatabaseKeyProvider(this).getOrCreatePassphrase()
+        database = AppDatabase.getInstance(this, passphrase)
+        passphrase.fill(0) // Room/SQLCipher hold their own copy now.
         settingsDataStore = SettingsDataStore(this)
         keyManager = KeyManager(this)
         channelCrypto = ChannelCrypto(this)

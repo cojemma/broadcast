@@ -65,6 +65,8 @@ dependencies {
 
     implementation(libs.play.services.nearby)
     implementation(libs.tink.android)
+    implementation(libs.sqlcipher.android)
+    implementation(libs.sqlite.ktx)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -78,15 +78,18 @@ Manual reset is done (Settings → 重設我的身分): `KeyManager.rotateIdenti
 - **Rejected alternative (for the record)**: gating relay on human verification after a random number of hops. Rejected because (a) the randomly selected verifier may be an adversary node, handing the enemy a legitimized censorship lever; (b) ordinary users cannot verify truth, only plausibility; (c) human-in-the-loop delay is unacceptable for emergency propagation; (d) flooding routes around any single gated path, so it adds little; (e) hop counts mutate per hop, cannot be origin-signed, and are therefore spoofable.
 - Division of labor: official keys (item 4) cover trusted sources, relay-time rate limits (item 5) cover floods, flags cover crowd reputation for civilian messages.
 
-## 7. Device-Seizure Data Protection (recorded, not yet scheduled)
+## 7. Device-Seizure Data Protection — ✅ CORE IMPLEMENTED (2026-06-12)
 
-The adversary can seize and inspect devices. None of the following exists today; implement when prioritized:
+The adversary can seize and inspect devices. Core protections are now in place (see SECURITY_RISKS R4):
 
-- **Encrypt the Room database** (e.g. SQLCipher with a Keystore-wrapped key). Today 7 days / 500 messages plus the `trusted_identities` table (a social graph of nicknames + fingerprints + first-seen timestamps) are stored in plaintext.
-- **Disable backups**: `AndroidManifest.xml` currently has `android:allowBackup="true"`, which lets message history and the Tink keyset prefs leak into device backups. Flip to `false` (cheap, consider doing early).
-- **Panic wipe**: a quick gesture/button that clears messages, trusted identities, and the signing keyset in one action (combines naturally with identity reset, item 1).
+- ✅ **Encrypted Room database**: SQLCipher via `SupportOpenHelperFactory`. The 32-byte passphrase is random, wrapped by a Tink AEAD keyset under an Android Keystore master key (`DatabaseKeyProvider`), so it never sits on disk in plaintext.
+- ✅ **Backups disabled**: `allowBackup="false"` + `dataExtractionRules` exclude everything from cloud backup and device transfer.
+- ✅ **Panic wipe**: Settings → 緊急清除 → `SecureWipe.panicWipe()` runs `clearApplicationUserData()`, erasing the encrypted DB, passphrase, channel keys, signing keyset, and all prefs, then kills the process.
+
+Still open:
 - **Shorter retention option**: allow users to drop retention from 7 days to e.g. 24 h in hostile settings.
 - **App discoverability**: the foreground notification and app label make usage obvious on inspection; evaluate whether disguise/cloaking is in scope (significant effort, often fragile).
+- **Surprise-seizure gap**: panic wipe requires the user to trigger it; a device grabbed unlocked-and-open is not protected. Consider a duress PIN or auto-wipe-on-failed-unlock if in scope.
 
 ## Known Platform Limitations (accepted risks)
 

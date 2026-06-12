@@ -14,6 +14,8 @@ serializationJson = "1.7.3"
 junit = "4.13.2"
 nearby = "19.3.0"
 tink = "1.15.0"
+sqlcipher = "4.6.1"
+sqliteKtx = "2.4.0"
 fragment = "1.8.5"
 
 [libraries]
@@ -39,6 +41,8 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 play-services-nearby = { group = "com.google.android.gms", name = "play-services-nearby", version.ref = "nearby" }
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
+sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
+sqlite-ktx = { group = "androidx.sqlite", name = "sqlite-ktx", version.ref = "sqliteKtx" }
 androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 
 [plugins]

@@ -26,12 +26,12 @@
 - 無 cover traffic/padding。被動觀察區域訊息量即可估算活躍人數與活動強度，判斷集結地點。
 - 緩解與省電目標衝突，目前接受此風險。
 
-### R4. 裝置扣押 → 社交網路情報金礦 🟡（備份已堵，DB 加密待辦）
-- Room DB 目前**明文**（NEXT_STEPS #7）。扣押一台即取得：
-  - 全部訊息歷史（7 天/500 則）
-  - `trusted_identities` 表：暱稱 + 指紋 + 首見時間 = **整張本地社交圖**。
-- ✅ 已實作：`allowBackup="false"` + `dataExtractionRules`（雲端備份與裝置轉移全部排除），歷史不再外洩至備份管道。
-- 仍待辦：SQLCipher 加密 DB、panic wipe（NEXT_STEPS #7）；App 名稱與常駐通知仍可辨識。
+### R4. 裝置扣押 → 社交網路情報金礦 🟢（主要防護完成）
+- 風險：扣押一台即可取得全部訊息歷史（7 天/500 則）與 `trusted_identities` 表（暱稱 + 指紋 + 首見時間 = **整張本地社交圖**）。
+- ✅ 備份外洩：`allowBackup="false"` + `dataExtractionRules`（雲端備份與裝置轉移全部排除）。
+- ✅ DB 加密：Room 改用 **SQLCipher**（`AppDatabase` + `SupportOpenHelperFactory`）。passphrase 為隨機 32-byte，由 `DatabaseKeyProvider` 以 Tink AEAD + Android Keystore 主金鑰包裹後存放——明文 passphrase 不落地，扣押者拉走 prefs 也無法解（Keystore 金鑰不可匯出，支援硬體則由 TEE/SE 保護）。
+- ✅ Panic wipe：設定頁「緊急清除」→ `SecureWipe.panicWipe()` 呼叫 `clearApplicationUserData()`，刪除整個 app 資料目錄（加密 DB、passphrase、頻道金鑰、簽章 keyset、所有 prefs）並結束行程。附確認對話框。
+- 殘餘風險：App 名稱與常駐通知仍可辨識（持有即可疑）。偽裝/隱藏 app 成本高、易碎，未納入；panic wipe 需使用者**有機會主動觸發**（突襲扣押來不及則無效）。
 
 ---
 
@@ -99,7 +99,7 @@
 | R8 一般訊息轉發端限流 | 高 | 低 | ✅ 已實作（FloodGuard） |
 | R4 備份外洩（allowBackup） | 高 | 極低 | ✅ 已實作（backup 全排除） |
 | R5 官方公鑰為空 | 高 | 低（需資料） | 部署前必填 |
-| R4 明文 DB + panic wipe | 致命 | 中 | 待辦（NEXT_STEPS #7） |
+| R4 DB 加密 + panic wipe | 致命 | 中 | ✅ 已實作（SQLCipher + 緊急清除） |
 | R9 全域 emergency 配額 | 中 | 低 | 部分（一般已堵，emergency 開） |
 | R2 公鑰可追蹤（金鑰輪換） | 致命 | 中 | ✅ 手動輪換已實作（自動待辦） |
 | R1 固定 service ID | 致命 | 中-高 | 難解，需設計 |
