@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -67,7 +68,8 @@ fun ChannelsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) { Snackbar(it) } },
     ) { padding ->
         Column(modifier = Modifier.fillMaxWidth().padding(padding).padding(16.dp)) {
-            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+            Text("選擇要看的頻道", style = MaterialTheme.typography.titleMedium)
+            LazyColumn(modifier = Modifier.weight(1f, fill = false).padding(top = 8.dp)) {
                 item {
                     ChannelRow(
                         name = "公開廣播",
@@ -93,10 +95,11 @@ fun ChannelsScreen(
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
-            Text("建立 / 加入私密頻道", style = MaterialTheme.typography.titleMedium)
+            Text("建立或加入私密頻道", style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "輸入相同名稱與密碼的裝置會進入同一個頻道;沒有密碼的裝置仍會幫忙轉發,但無法讀取內容。",
+                text = "和親友約好一組「頻道名稱+密碼」,輸入相同內容的人就會進到同一個頻道。沒有密碼的人看不到內容,但仍會幫忙傳遞訊息。",
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
             OutlinedTextField(
@@ -116,9 +119,9 @@ fun ChannelsScreen(
             )
             Button(
                 onClick = viewModel::onJoinChannel,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp),
             ) {
-                Text("加入")
+                Text("加入頻道", style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -136,7 +139,7 @@ private fun ChannelRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = onSelect)
-        Text(name, modifier = Modifier.weight(1f))
+        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         if (onLeave != null) {
             IconButton(onClick = onLeave) {
                 Icon(Icons.Filled.Delete, contentDescription = "離開頻道")

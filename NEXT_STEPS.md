@@ -16,7 +16,13 @@ Confirmed design decisions:
 - **Rotatable user identity** (extends item 1 below) — balance anonymity against TOFU continuity.
 - **Device-seizure protections are recorded here but NOT scheduled yet** (see item 7).
 
-## 1. Anonymous / Disposable Identity Reset & Rotation
+## 1. Anonymous / Disposable Identity Reset & Rotation — ✅ MANUAL RESET IMPLEMENTED (2026-06-12)
+
+Manual reset is done (Settings → 重設我的身分): `KeyManager.rotateIdentity()` generates a fresh Ed25519 keypair, and `SettingsViewModel.onResetIdentity()` also clears the local TOFU table and chat history so the old public key can't link old/new identity. A confirmation dialog warns that this breaks the TOFU chain and recommends changing nickname too.
+
+**Still open**: periodic/automatic rotation (rotate every N hours or per session) and intra-session unlinkability (the public key is constant within one session, so short-term tracking remains). See SECURITY_RISKS R2.
+
+### Original notes
 
 - Allow a user to discard their current Ed25519 device identity and generate a new keypair from the Settings screen.
 - Use case: if a device is confiscated or compromised, the user can "burn" their identity so future messages can't be linked to past activity.

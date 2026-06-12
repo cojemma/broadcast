@@ -8,6 +8,7 @@ import com.broadcast.app.data.local.AppDatabase
 import com.broadcast.app.data.prefs.SettingsDataStore
 import com.broadcast.app.data.repository.MessageRepository
 import com.broadcast.app.data.repository.MessageRepositoryImpl
+import com.broadcast.app.mesh.FloodGuard
 import com.broadcast.app.mesh.IncomingMessageProcessor
 
 class BroadcastApplication : Application() {
@@ -50,6 +51,7 @@ class BroadcastApplication : Application() {
             verifier = keyManager::verify,
             fingerprintOf = keyManager::fingerprintOf,
             officialKeys = officialKeys,
+            floodGuard = FloodGuard(),
             channelCipher = channelCrypto,
         )
     }

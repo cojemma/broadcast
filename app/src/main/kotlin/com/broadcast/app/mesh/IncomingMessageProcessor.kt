@@ -5,10 +5,8 @@ import com.broadcast.app.crypto.OfficialKeys
 import com.broadcast.app.crypto.SignatureVerifier
 import com.broadcast.app.data.local.MessageDao
 import com.broadcast.app.data.local.MessageEntity
-import com.broadcast.app.data.local.PRIORITY_EMERGENCY
 import com.broadcast.app.data.local.TrustedIdentityDao
 import com.broadcast.app.data.local.TrustedIdentityEntity
-import com.broadcast.app.util.PerKeyRateLimiter
 import java.util.Base64
 
 sealed interface InboundResult {
@@ -26,7 +24,7 @@ enum class RejectReason {
     TIMESTAMP_OUT_OF_RANGE,
     BAD_SIGNATURE,
     OFFICIAL_IMPERSONATION,
-    EMERGENCY_RATE_LIMITED,
+    RATE_LIMITED,
 }
 
 /**
@@ -38,8 +36,9 @@ enum class RejectReason {
  *  3. duplicate check by message id (replay + flood-echo suppression)
  *  4. Ed25519 signature verification over the canonical payload
  *  5. official-source resolution; reserved-nickname impersonation is rejected
- *  6. per-key emergency rate limit (only after the key is authenticated,
- *     so an attacker cannot spend a victim's quota by spoofing their key)
+ *  6. flood control for all priorities (only after the key is authenticated,
+ *     so an attacker cannot spend a victim's quota by spoofing their key) —
+ *     see [FloodGuard]
  *  7. TOFU identity tracking → trustWarning flag (official keys skip TOFU;
  *     they are verified by key, not nickname)
  *  8. insert; a lost insert race is reported as Duplicate
@@ -50,7 +49,7 @@ class IncomingMessageProcessor(
     private val verifier: SignatureVerifier,
     private val fingerprintOf: (publicKeyBase64: String) -> String,
     private val officialKeys: OfficialKeys,
-    private val emergencyLimiter: PerKeyRateLimiter = PerKeyRateLimiter(),
+    private val floodGuard: FloodGuard = FloodGuard(),
     private val channelCipher: ChannelCipher = ChannelCipher.None,
 ) {
 
@@ -82,10 +81,8 @@ class IncomingMessageProcessor(
             return InboundResult.Rejected(RejectReason.OFFICIAL_IMPERSONATION)
         }
 
-        if (wire.priority == PRIORITY_EMERGENCY && !isOfficial &&
-            !emergencyLimiter.tryAcquire(wire.publicKey, now)
-        ) {
-            return InboundResult.Rejected(RejectReason.EMERGENCY_RATE_LIMITED)
+        if (!floodGuard.admit(wire.publicKey, wire.priority, isOfficial, now)) {
+            return InboundResult.Rejected(RejectReason.RATE_LIMITED)
         }
 
         val trustWarning = if (isOfficial) false else checkTofu(wire, now)

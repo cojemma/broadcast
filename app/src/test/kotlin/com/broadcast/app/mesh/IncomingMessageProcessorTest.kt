@@ -3,6 +3,7 @@ package com.broadcast.app.mesh
 import com.broadcast.app.crypto.OfficialKeys
 import com.broadcast.app.data.local.PRIORITY_EMERGENCY
 import com.broadcast.app.util.PerKeyRateLimiter
+import com.broadcast.app.util.TokenBucketRateLimiter
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,13 +23,13 @@ class IncomingMessageProcessorTest {
         listOf(OfficialKeys.Entry(displayName = "政府公告", publicKeyBase64 = "OFFICIAL_KEY"))
     )
 
-    private fun processor(limiter: PerKeyRateLimiter = PerKeyRateLimiter()) = IncomingMessageProcessor(
+    private fun processor(floodGuard: FloodGuard = FloodGuard()) = IncomingMessageProcessor(
         messageDao = messageDao,
         trustedIdentityDao = identityDao,
         verifier = fakeVerifier,
         fingerprintOf = { "fp:$it" },
         officialKeys = officialKeys,
-        emergencyLimiter = limiter,
+        floodGuard = floodGuard,
     )
 
     private fun frame(
@@ -136,11 +137,14 @@ class IncomingMessageProcessorTest {
 
     @Test
     fun `emergency flood from one key is rate limited, official is exempt`() = runTest {
-        val p = processor(PerKeyRateLimiter(maxEvents = 1, windowMs = 60_000L))
+        val guard = FloodGuard(
+            emergencyPerKey = PerKeyRateLimiter(maxEvents = 1, windowMs = 60_000L),
+        )
+        val p = processor(guard)
         val first = p.process(frame(id = "id-1", priority = PRIORITY_EMERGENCY), now)
         assertTrue(first is InboundResult.Accepted)
         assertEquals(
-            InboundResult.Rejected(RejectReason.EMERGENCY_RATE_LIMITED),
+            InboundResult.Rejected(RejectReason.RATE_LIMITED),
             p.process(frame(id = "id-2", priority = PRIORITY_EMERGENCY), now),
         )
         // Normal-priority traffic from the same key is unaffected.
@@ -156,5 +160,50 @@ class IncomingMessageProcessorTest {
         )
         assertTrue(official1 is InboundResult.Accepted)
         assertTrue(official2 is InboundResult.Accepted)
+    }
+
+    @Test
+    fun `normal-priority flood from one key is rate limited (R8)`() = runTest {
+        val guard = FloodGuard(normalPerKey = PerKeyRateLimiter(maxEvents = 2, windowMs = 60_000L))
+        val p = processor(guard)
+        assertTrue(p.process(frame(id = "n-1"), now) is InboundResult.Accepted)
+        assertTrue(p.process(frame(id = "n-2"), now) is InboundResult.Accepted)
+        assertEquals(
+            InboundResult.Rejected(RejectReason.RATE_LIMITED),
+            p.process(frame(id = "n-3"), now),
+        )
+    }
+
+    @Test
+    fun `Sybil flood with fresh keys is capped by the global bucket (R8 R9)`() = runTest {
+        // Per-key never trips (each key sends once), but the global bucket
+        // caps the aggregate — the Sybil defense.
+        val guard = FloodGuard(
+            normalPerKey = PerKeyRateLimiter(maxEvents = 100, windowMs = 60_000L),
+            normalGlobal = TokenBucketRateLimiter(capacity = 2.0, refillPerSecond = 0.0),
+        )
+        val p = processor(guard)
+        assertTrue(p.process(frame(id = "s-1", publicKey = "K1"), now) is InboundResult.Accepted)
+        assertTrue(p.process(frame(id = "s-2", publicKey = "K2"), now) is InboundResult.Accepted)
+        assertEquals(
+            InboundResult.Rejected(RejectReason.RATE_LIMITED),
+            p.process(frame(id = "s-3", publicKey = "K3"), now),
+        )
+    }
+
+    @Test
+    fun `normal-priority flood does not starve emergency traffic`() = runTest {
+        // Global bucket fully drained by normal flood; emergency still admitted
+        // because it does not consume the normal global bucket.
+        val guard = FloodGuard(
+            normalGlobal = TokenBucketRateLimiter(capacity = 1.0, refillPerSecond = 0.0),
+        )
+        val p = processor(guard)
+        assertTrue(p.process(frame(id = "n-1"), now) is InboundResult.Accepted)
+        assertEquals(
+            InboundResult.Rejected(RejectReason.RATE_LIMITED),
+            p.process(frame(id = "n-2"), now),
+        )
+        assertTrue(p.process(frame(id = "e-1", priority = PRIORITY_EMERGENCY), now) is InboundResult.Accepted)
     }
 }

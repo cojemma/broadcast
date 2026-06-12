@@ -35,6 +35,14 @@ internal class FakeTrustedIdentityDao : TrustedIdentityDao {
     override suspend fun upsert(identity: TrustedIdentityEntity) {
         identities[identity.nickname] = identity
     }
+
+    override suspend fun deleteByNickname(nickname: String) {
+        identities.remove(nickname)
+    }
+
+    override suspend fun clearAll() {
+        identities.clear()
+    }
 }
 
 internal class RecordingTransport : MeshTransport {

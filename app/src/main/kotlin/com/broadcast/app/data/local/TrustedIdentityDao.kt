@@ -13,4 +13,10 @@ interface TrustedIdentityDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(identity: TrustedIdentityEntity)
+
+    @Query("DELETE FROM trusted_identities WHERE nickname = :nickname")
+    suspend fun deleteByNickname(nickname: String)
+
+    @Query("DELETE FROM trusted_identities")
+    suspend fun clearAll()
 }

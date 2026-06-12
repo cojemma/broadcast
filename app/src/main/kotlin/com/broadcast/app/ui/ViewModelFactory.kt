@@ -28,6 +28,7 @@ object ViewModelFactory : ViewModelProvider.Factory {
                 settingsDataStore = app.settingsDataStore,
                 repository = app.messageRepository,
                 keyManager = app.keyManager,
+                trustedIdentityDao = app.database.trustedIdentityDao(),
             ) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class: $modelClass")
         }

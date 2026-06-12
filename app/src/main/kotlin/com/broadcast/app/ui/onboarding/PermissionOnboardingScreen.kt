@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -89,9 +90,9 @@ fun PermissionOnboardingScreen(onAllGranted: () -> Unit) {
 
             Button(
                 onClick = { launcher.launch(RequiredPermissions.forThisDevice().toTypedArray()) },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp),
             ) {
-                Text("授予權限")
+                Text("開始使用", style = MaterialTheme.typography.labelLarge)
             }
         }
     }
